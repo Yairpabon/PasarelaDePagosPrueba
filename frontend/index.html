@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Pasarela de Inscripciones Deportivas - Evento 2026">
+    <meta name="theme-color" content="#1e3a8a">
+    <title>Inscripción a Evento Deportivo 2026</title>
+    
+    <!-- Estilos -->
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/responsive.css">
+</head>
+<body>
+    <!-- App Container -->
+    <div id="app" class="app-container">
+        <!-- Encabezado -->
+        <header class="navbar">
+            <div class="navbar-content">
+                <div class="navbar-brand">
+                    <h1>🏃 Pasarela Deportiva 2026</h1>
+                </div>
+                <p class="navbar-subtitle">Sistema de Inscripciones</p>
+            </div>
+        </header>
+
+        <!-- Contenido Principal -->
+        <main class="main-content" id="main-content">
+            <!-- Pantalla de Consulta -->
+            <div class="screen screen-consulta" id="screen-consulta">
+                <div class="container">
+                    <div class="card card-primary">
+                        <div class="card-header">
+                            <h2>🔍 Consulta de Inscripción</h2>
+                            <p class="subtitle">Verifica si ya estás inscrito en el evento</p>
+                        </div>
+
+                        <div class="card-body">
+                            <!-- Mensaje de Error -->
+                            <div id="error-consulta" class="alert alert-error" style="display:none;">
+                                <strong>❌ Error:</strong> <span id="error-consulta-text"></span>
+                                <button class="alert-close" onclick="cerrarError('error-consulta')">&times;</button>
+                            </div>
+
+                            <!-- Formulario Consulta -->
+                            <form id="form-consulta" class="form">
+                                <div class="form-group">
+                                    <label for="tipo_doc_consulta">Tipo de Documento</label>
+                                    <select id="tipo_doc_consulta" class="form-control" required>
+                                        <option value="">-- Selecciona --</option>
+                                        <option value="CC">Cédula de Ciudadanía</option>
+                                        <option value="TI">Tarjeta de Identidad</option>
+                                        <option value="CE">Cédula de Extranjería</option>
+                                        <option value="Pasaporte">Pasaporte</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="doc_consulta">Número de Documento</label>
+                                    <input type="text" id="doc_consulta" class="form-control" placeholder="1234567890" required>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary btn-lg" id="btn-consultar">
+                                    🔍 Consultar
+                                </button>
+                            </form>
+
+                            <!-- Resultado Consulta -->
+                            <div id="resultado-consulta" style="display:none;">
+                                <!-- Se llena dinámicamente -->
+                            </div>
+
+                            <!-- Link para ir a inscribirse -->
+                            <div class="text-center mt-4" id="link-inscribirse" style="display:none;">
+                                <p>¿Aún no te has inscrito?</p>
+                                <button class="btn btn-outline" onclick="irAInscripcion()">
+                                    Ir a Inscripción →
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pantalla de Inscripción -->
+            <div class="screen screen-inscripcion" id="screen-inscripcion" style="display:none;">
+                <div class="container">
+                    <div class="card card-primary">
+                        <div class="card-header">
+                            <h2>📝 Formulario de Inscripción</h2>
+                            <p class="subtitle">Completa todos los campos requeridos</p>
+                        </div>
+
+                        <div class="card-body">
+                            <!-- Mensaje de Error -->
+                            <div id="error-inscripcion" class="alert alert-error" style="display:none;">
+                                <strong>❌ Error:</strong> <span id="error-inscripcion-text"></span>
+                                <button class="alert-close" onclick="cerrarError('error-inscripcion')">&times;</button>
+                            </div>
+
+                            <!-- Formulario Inscripción -->
+                            <form id="form-inscripcion" class="form form-inscripcion">
+                                <!-- Fila 1: Nombres y Apellidos -->
+                                <div class="form-row">
+                                    <div class="form-group col-md-6">
+                                        <label for="nombres">Nombres *</label>
+                                        <input type="text" id="nombres" class="form-control" placeholder="Juan" required>
+                                        <small class="text-error" id="err-nombres" style="display:none;"></small>
+                                    </div>
+
+                                    <div class="form-group col-md-6">
+                                        <label for="apellidos">Apellidos *</label>
+                                        <input type="text" id="apellidos" class="form-control" placeholder="Pérez" required>
+                                        <small class="text-error" id="err-apellidos" style="display:none;"></small>
+                                    </div>
+                                </div>
+
+                                <!-- Fila 2: Documento -->
+                                <div class="form-row">
+                                    <div class="form-group col-md-6">
+                                        <label for="tipo_documento_id">Tipo de Documento *</label>
+                                        <select id="tipo_documento_id" class="form-control" required>
+                                            <option value="">-- Selecciona --</option>
+                                        </select>
+                                        <small class="text-error" id="err-tipo-doc" style="display:none;"></small>
+                                    </div>
+
+                                    <div class="form-group col-md-6">
+                                        <label for="documento">Número de Documento *</label>
+                                        <input type="text" id="documento" class="form-control" placeholder="1234567890" required>
+                                        <small class="text-error" id="err-documento" style="display:none;"></small>
+                                    </div>
+                                </div>
+
+                                <!-- Fila 3: Género y Fecha -->
+                                <div class="form-row">
+                                    <div class="form-group col-md-4">
+                                        <label for="genero">Género *</label>
+                                        <select id="genero" class="form-control" required>
+                                            <option value="">-- Selecciona --</option>
+                                            <option value="M">Masculino</option>
+                                            <option value="F">Femenino</option>
+                                            <option value="Otro">Otro/Prefiero no decir</option>
+                                        </select>
+                                        <small class="text-error" id="err-genero" style="display:none;"></small>
+                                    </div>
+
+                                    <div class="form-group col-md-4">
+                                        <label for="fecha_nacimiento">Fecha de Nacimiento *</label>
+                                        <input type="date" id="fecha_nacimiento" class="form-control" required>
+                                        <small class="text-error" id="err-fecha" style="display:none;"></small>
+                                    </div>
+
+                                    <div class="form-group col-md-4">
+                                        <label for="edad">Edad</label>
+                                        <input type="text" id="edad" class="form-control" disabled>
+                                    </div>
+                                </div>
+
+                                <!-- Fila 4: Email y Teléfono -->
+                                <div class="form-row">
+                                    <div class="form-group col-md-6">
+                                        <label for="correo">Correo Electrónico *</label>
+                                        <input type="email" id="correo" class="form-control" placeholder="tu@email.com" required>
+                                        <small class="text-error" id="err-correo" style="display:none;"></small>
+                                    </div>
+
+                                    <div class="form-group col-md-6">
+                                        <label for="telefono">Teléfono *</label>
+                                        <input type="tel" id="telefono" class="form-control" placeholder="3101234567" required>
+                                        <small class="text-error" id="err-telefono" style="display:none;"></small>
+                                    </div>
+                                </div>
+
+                                <!-- Fila 5: Dirección y Ciudad -->
+                                <div class="form-row">
+                                    <div class="form-group col-md-6">
+                                        <label for="direccion">Dirección</label>
+                                        <input type="text" id="direccion" class="form-control" placeholder="Calle 123 #45">
+                                    </div>
+
+                                    <div class="form-group col-md-6">
+                                        <label for="ciudad">Ciudad</label>
+                                        <input type="text" id="ciudad" class="form-control" placeholder="Medellín">
+                                    </div>
+                                </div>
+
+                                <!-- Fila 6: Modalidad y Talla -->
+                                <div class="form-row">
+                                    <div class="form-group col-md-6">
+                                        <label for="modalidad_id">Modalidad *</label>
+                                        <select id="modalidad_id" class="form-control" required onchange="actualizarPrecio()">
+                                            <option value="">-- Selecciona --</option>
+                                        </select>
+                                        <small class="text-error" id="err-modalidad" style="display:none;"></small>
+                                    </div>
+
+                                    <div class="form-group col-md-6">
+                                        <label for="talla_camisa_id">Talla de Camiseta</label>
+                                        <select id="talla_camisa_id" class="form-control">
+                                            <option value="">-- Selecciona --</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- Fila 7: EPS y Grupo Sanguíneo -->
+                                <div class="form-row">
+                                    <div class="form-group col-md-6">
+                                        <label for="eps_id">EPS *</label>
+                                        <select id="eps_id" class="form-control" required>
+                                            <option value="">-- Selecciona --</option>
+                                        </select>
+                                        <small class="text-error" id="err-eps" style="display:none;"></small>
+                                    </div>
+
+                                    <div class="form-group col-md-6">
+                                        <label for="grupo_sanguineo_id">Grupo Sanguíneo *</label>
+                                        <select id="grupo_sanguineo_id" class="form-control" required>
+                                            <option value="">-- Selecciona --</option>
+                                        </select>
+                                        <small class="text-error" id="err-grupo" style="display:none;"></small>
+                                    </div>
+                                </div>
+
+                                <!-- Fila 8: Teléfono Emergencia y Alergias -->
+                                <div class="form-row">
+                                    <div class="form-group col-md-6">
+                                        <label for="telefono_emergencia">Teléfono de Emergencia *</label>
+                                        <input type="tel" id="telefono_emergencia" class="form-control" placeholder="3109876543" required>
+                                        <small class="text-error" id="err-tel-emerg" style="display:none;"></small>
+                                    </div>
+
+                                    <div class="form-group col-md-6">
+                                        <label for="alergias">Alergias</label>
+                                        <input type="text" id="alergias" class="form-control" placeholder="Ninguna">
+                                    </div>
+                                </div>
+
+                                <!-- Checkboxes -->
+                                <div class="form-group">
+                                    <div class="checkbox-group">
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="acepta_terminos">
+                                            <span>Acepto los Términos y Condiciones *</span>
+                                        </label>
+                                        <small class="text-error" id="err-terminos" style="display:none;"></small>
+                                    </div>
+
+                                    <div class="checkbox-group">
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="acepta_privacidad">
+                                            <span>Acepto la Política de Privacidad *</span>
+                                        </label>
+                                        <small class="text-error" id="err-privacidad" style="display:none;"></small>
+                                    </div>
+                                </div>
+
+                                <!-- Resumen de pago -->
+                                <div id="resumen-pago" class="resumen-pago" style="display:none;">
+                                    <div class="resumen-row">
+                                        <span>Modalidad:</span>
+                                        <strong id="precio-modal">$0</strong>
+                                    </div>
+                                </div>
+
+                                <!-- Botones -->
+                                <div class="form-actions">
+                                    <button type="button" class="btn btn-secondary" onclick="irAConsulta()">
+                                        ← Volver
+                                    </button>
+                                    <button type="submit" class="btn btn-primary btn-lg" id="btn-enviar">
+                                        ✅ Completar Inscripción
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pantalla de Confirmación -->
+            <div class="screen screen-confirmacion" id="screen-confirmacion" style="display:none;">
+                <div class="container">
+                    <div class="card card-success text-center">
+                        <div class="card-body">
+                            <h1 class="success-icon">✅</h1>
+                            <h2>¡Inscripción Completada!</h2>
+                            <p class="lead">Tu registro ha sido procesado exitosamente</p>
+
+                            <div class="confirmacion-info">
+                                <div class="info-item">
+                                    <span class="label">Código de Inscripción:</span>
+                                    <span class="value codigo" id="conf-codigo"></span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="label">Monto a Pagar:</span>
+                                    <span class="value" id="conf-monto"></span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="label">Referencia de Pago:</span>
+                                    <span class="value" id="conf-referencia"></span>
+                                </div>
+                            </div>
+
+                            <div class="alert alert-info">
+                                <strong>📝 Nota:</strong> El sistema de pagos estará disponible próximamente.
+                                Conserva estos datos para completar tu inscripción.
+                            </div>
+
+                            <button class="btn btn-primary btn-lg" onclick="nuevaInscripcion()">
+                                Hacer otra inscripción
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-content">
+                <p>&copy; 2026 Pasarela Deportiva. Todos los derechos reservados.</p>
+                <p>Sistema de Inscripciones Seguro | Privacidad y Seguridad Garantizados</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="assets/js/main.js"></script>
+</body>
+</html>

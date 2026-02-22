@@ -1,0 +1,246 @@
+-- ============================================================
+-- SEGURIDAD: COPIAR Y EJECUTAR ESTOS COMANDOS PRIMERO
+-- ============================================================
+
+-- PASO 1: EJECUTA ESTO PARA ELIMINAR LA BASE DE DATOS ANTERIOR
+DROP DATABASE IF EXISTS pasarela_eventos;
+
+-- PASO 2: EJECUTA ESTO PARA CREAR LA NUEVA BASE DE DATOS
+CREATE DATABASE pasarela_eventos CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE pasarela_eventos;
+
+-- ============================================================
+-- TABLA EVENTOS - Información del evento deportivo
+-- ============================================================
+
+CREATE TABLE eventos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(150) NOT NULL,
+    descripcion TEXT,
+    fecha DATE NOT NULL,
+    ciudad VARCHAR(100),
+    estado ENUM('activo','inactivo') DEFAULT 'activo',
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    actualizado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    INDEX idx_estado (estado),
+    INDEX idx_fecha (fecha)
+);
+
+-- ============================================================
+-- TABLA MODALIDADES DEL EVENTO - Diferentes categorías de inscripción
+-- ============================================================
+
+CREATE TABLE modalidades_evento (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    evento_id INT NOT NULL,
+    nombre VARCHAR(50) NOT NULL,
+    precio DECIMAL(10,2) NOT NULL,
+    incluye_camisa BOOLEAN DEFAULT 1,
+    stock INT DEFAULT NULL,
+    estado ENUM('activa','inactiva') DEFAULT 'activa',
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (evento_id) REFERENCES eventos(id) ON DELETE CASCADE,
+    INDEX idx_evento_id (evento_id),
+    INDEX idx_estado (estado)
+);
+
+-- ============================================================
+-- TABLAS CATÁLOGOS - Datos de referencia
+-- ============================================================
+
+CREATE TABLE tipos_documento (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL UNIQUE,
+    activo BOOLEAN DEFAULT 1,
+    INDEX idx_nombre (nombre)
+);
+
+CREATE TABLE tallas_camisa (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    talla VARCHAR(10) NOT NULL UNIQUE,
+    orden INT,
+    activo BOOLEAN DEFAULT 1,
+    INDEX idx_talla (talla)
+);
+
+CREATE TABLE eps (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL UNIQUE,
+    activo BOOLEAN DEFAULT 1,
+    INDEX idx_nombre (nombre)
+);
+
+CREATE TABLE grupos_sanguineos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    tipo VARCHAR(5) NOT NULL UNIQUE,
+    activo BOOLEAN DEFAULT 1,
+    INDEX idx_tipo (tipo)
+);
+
+CREATE TABLE categorias (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL,
+    edad_min INT NOT NULL,
+    edad_max INT NOT NULL,
+    genero ENUM('M','F','MX') DEFAULT 'MX',
+    activo BOOLEAN DEFAULT 1,
+    INDEX idx_edad_min (edad_min),
+    INDEX idx_edad_max (edad_max)
+);
+
+-- ============================================================
+-- TABLA INSCRIPCIONES - Registro de participantes
+-- ============================================================
+
+CREATE TABLE inscripciones (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    evento_id INT NOT NULL,
+    modalidad_id INT NOT NULL,
+
+    nombres VARCHAR(100) NOT NULL,
+    apellidos VARCHAR(100) NOT NULL,
+    documento VARCHAR(20) NOT NULL,
+    tipo_documento_id INT NOT NULL,
+    genero ENUM('M','F','Otro') NOT NULL,
+
+    fecha_nacimiento DATE NOT NULL,
+    correo VARCHAR(150) NOT NULL,
+    telefono VARCHAR(20) NOT NULL,
+    direccion VARCHAR(150),
+    ciudad VARCHAR(100),
+
+    talla_camisa_id INT NULL,
+    categoria_id INT,
+
+    telefonoemergencia VARCHAR(20) NOT NULL,
+    eps_id INT NOT NULL,
+    grupo_sanguineo_id INT NOT NULL,
+    alergias VARCHAR(255),
+
+    acepta_terminos BOOLEAN NOT NULL DEFAULT 0,
+    acepta_privacidad BOOLEAN NOT NULL DEFAULT 0,
+
+    estado ENUM('pendiente','pagado','cancelado') DEFAULT 'pendiente',
+    
+    codigo_inscripcion VARCHAR(20) UNIQUE,
+    
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    actualizado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    UNIQUE(documento, evento_id),
+
+    FOREIGN KEY (evento_id) REFERENCES eventos(id) ON DELETE CASCADE,
+    FOREIGN KEY (modalidad_id) REFERENCES modalidades_evento(id),
+    FOREIGN KEY (tipo_documento_id) REFERENCES tipos_documento(id),
+    FOREIGN KEY (talla_camisa_id) REFERENCES tallas_camisa(id),
+    FOREIGN KEY (categoria_id) REFERENCES categorias(id),
+    FOREIGN KEY (eps_id) REFERENCES eps(id),
+    FOREIGN KEY (grupo_sanguineo_id) REFERENCES grupos_sanguineos(id),
+    
+    INDEX idx_documento (documento),
+    INDEX idx_correo (correo),
+    INDEX idx_estado (estado),
+    INDEX idx_evento_id (evento_id),
+    INDEX idx_codigo_inscripcion (codigo_inscripcion)
+);
+
+-- ============================================================
+-- TABLA PAGOS - Histórico de transacciones
+-- ============================================================
+
+CREATE TABLE pagos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    inscripcion_id INT NOT NULL,
+    referencia VARCHAR(100) NOT NULL UNIQUE,
+    wompi_id VARCHAR(100),
+    monto DECIMAL(10,2) NOT NULL,
+    moneda VARCHAR(10) DEFAULT 'COP',
+    estado ENUM('pendiente','aprobado','rechazado','anulado') DEFAULT 'pendiente',
+    respuesta_json LONGTEXT,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    actualizado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (inscripcion_id) REFERENCES inscripciones(id) ON DELETE CASCADE,
+    INDEX idx_estado (estado),
+    INDEX idx_referencia (referencia),
+    INDEX idx_wompi_id (wompi_id),
+    INDEX idx_inscripcion_id (inscripcion_id)
+);
+
+-- ============================================================
+-- TABLA LOGS - Auditoría y seguimiento
+-- ============================================================
+
+CREATE TABLE logs_auditoria (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    tabla_afectada VARCHAR(50),
+    id_registro INT,
+    accion VARCHAR(50),
+    datos_json LONGTEXT,
+    ip_cliente VARCHAR(45),
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    INDEX idx_tabla (tabla_afectada),
+    INDEX idx_accion (accion),
+    INDEX idx_fecha (creado_en)
+);
+
+-- ============================================================
+-- TABLA WEBHOOKS - Para integraciones futuras
+-- ============================================================
+
+CREATE TABLE webhooks (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    evento VARCHAR(50) NOT NULL,
+    url VARCHAR(500) NOT NULL,
+    activo BOOLEAN DEFAULT 1,
+    intentos INT DEFAULT 0,
+    ultimo_intento TIMESTAMP NULL,
+    respuesta_json LONGTEXT,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    INDEX idx_evento (evento),
+    INDEX idx_activo (activo)
+);
+
+-- ============================================================
+-- DATOS INICIALES - Información de prueba
+-- ============================================================
+
+-- Evento principal
+INSERT INTO eventos (nombre, descripcion, fecha, ciudad)
+VALUES ('Pasarela Deportiva 2026', 'Evento de atletismo y carreras 2026', '2026-06-15', 'Medellín');
+
+-- Modalidades del evento
+INSERT INTO modalidades_evento (evento_id, nombre, precio, incluye_camisa, stock)
+VALUES
+(1, 'VIP', 150000, 1, 100),
+(1, 'General', 80000, 1, 300),
+(1, 'General sin Camiseta', 60000, 0, 300);
+
+-- Tipos de documento
+INSERT INTO tipos_documento (nombre) VALUES
+('CC'), ('TI'), ('CE'), ('Pasaporte'), ('NIT');
+
+-- Tallas de camiseta
+INSERT INTO tallas_camisa (talla, orden) VALUES
+('XS', 1), ('S', 2), ('M', 3), ('L', 4), ('XL', 5), ('XXL', 6);
+
+-- EPS (Entidades Prestadoras de Salud)
+INSERT INTO eps (nombre) VALUES
+('Sura'), ('Sanitas'), ('Nueva EPS'), ('Coomeva'), ('Otra');
+
+-- Grupos sanguíneos
+INSERT INTO grupos_sanguineos (tipo) VALUES
+('O+'), ('O-'), ('A+'), ('A-'), ('B+'), ('B-'), ('AB+'), ('AB-');
+
+-- Categorías por edad
+INSERT INTO categorias (nombre, edad_min, edad_max, genero) VALUES
+('Infantil', 8, 12, 'MX'),
+('Juvenil', 13, 17, 'MX'),
+('Adultos', 18, 39, 'MX'),
+('Master A', 40, 49, 'MX'),
+('Master B', 50, 60, 'MX'),
+('Master C', 61, 120, 'MX');
